@@ -2,13 +2,27 @@
 
 ## 演習
 
-<!-- 実行後に、表示された行をそのまま貼り付ける。 -->
-
-- STEP 1 のツールの名前：
-- STEP 2 の [tool call]：
+- STEP 1 のツールの名前：`glossary_search_glossary`（従来のエージェントは `search_materials`）
+- STEP 2 の [tool call]：`[tool call]   glossary_search_glossary({'query': '3レベル'})`
 - STEP 3 の [tool call]：
-- STEP 4 の [tool call]：
-- 気づき・疑問：
+  - `[tool call]   fetch_fetch({'url': 'https://modelcontextprotocol.io/'})`
+  - `[tool call]   glossary_search_glossary({'query': 'MCP'})`
+- STEP 4 の [tool call]：`[tool call]   aws_aws___search_documentation({'search_phrase': 'Amazon S3 Versioning overview', 'topics': ['general']})`
+- 気づき・疑問：設定ファイルへの追加だけで3つのMCPサーバーに接続でき、7個のツールがモデルから利用可能になった。STEP 3ではfetchだけでなく用語集も呼び出されており、異なるサーバーの情報を組み合わせられることが分かった。一方で、ツールの定義や取得した情報はコンテキストを消費する。必要なツールだけを公開する構成と比較すれば、精度や費用への影響を評価できそうだ。
+
+### 実行結果
+
+モデル：`gemini-3.5-flash-lite`
+
+| STEP | 入力トークン | 出力トークン | モデル応答回数 |
+| --- | ---: | ---: | ---: |
+| 2 | 5,377 | 150 | 2 |
+| 3 | 10,289 | 141 | 3 |
+| 4 | 6,353 | 96 | 2 |
+
+`uv run pytest -q`：47 passed, 1 skipped, 1 warning in 3.45s。警告はPython 3.17で削除予定の型に関する依存ライブラリの非推奨警告で、テスト失敗はなかった。
+
+各質問の内容やツールの戻り値が異なるため、トークン数の差をツール数だけの影響とは断定できない。
 
 ## 宿題
 

@@ -71,3 +71,18 @@ variable "log_retention_days" {
   type        = number
   default     = 7
 }
+
+variable "stable_version" {
+  type    = string
+  default = null
+}
+
+variable "canary_weight" {
+  type    = number
+  default = 0
+
+  validation {
+    condition     = var.canary_weight >= 0 && var.canary_weight < 1
+    error_message = "canary_weight must be in [0, 1)."
+  }
+}

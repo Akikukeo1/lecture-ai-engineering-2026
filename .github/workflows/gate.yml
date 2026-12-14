@@ -1,0 +1,43 @@
+name: 品質ゲート
+
+on:
+  pull_request:
+    branches: [main, lec08]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYDANTIC_AI_NO_BANNER: "1"
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: 依存パッケージを準備
+        run: |
+          pipx install uv
+          uv sync --frozen
+
+      - name: 段階0（テスト）
+        run: uv run python -m app.gate --stage 0 --no-record
+
+      - name: 段階1（退行ケース）
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::GEMINI_API_KEY が未登録のため段階1を評価できません"
+            exit 1
+          fi
+          uv run python -m app.gate --no-record
+
+      - name: 外部 fork の未評価を通知
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          echo "::error::外部 fork の PR は API キーを使用せず、段階1未評価として停止します"
+          exit 1
